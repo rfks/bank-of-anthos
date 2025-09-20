@@ -1,0 +1,45 @@
+# Copyright 2024 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# this build file is used for PR checks
+substitutions:
+  _REGION: "us-central1"
+steps:
+  - id: "build-image"
+    name: "gcr.io/cloud-builders/docker"
+    args:
+      - "build"
+      - "-t"
+      - "${_REGION}-docker.pkg.dev/$PROJECT_ID/bank-of-anthos/ai-agent:${SHORT_SHA}"
+      - "."
+  - id: "push-image"
+    name: "gcr.io/cloud-builders/docker"
+    args:
+      - "push"
+      - "${_REGION}-docker.pkg.dev/$PROJECT_ID/bank-of-anthos/ai-agent:${SHORT_SHA}"
+  - id: "gke-deploy"
+    name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    entrypoint: "gke-deploy"
+    args:
+      - "run"
+      - "--filename=k8s"
+      - "--image=${_REGION}-docker.pkg.dev/$PROJECT_ID/bank-of-anthos/ai-agent:${SHORT_SHA}"
+      - "--cluster=${_CLUSTER}"
+      - "--location=${_LOCATION}"
+      - "--namespace=default"
+      - "--timeout=5m"
+      - "--annotation=gke-deploy/is-managed-by=gke-deploy"
+      - "--label=skaffold.dev/run-id=manual-deploy-from-gcb"
+images:
+  - "${_REGION}-docker.pkg.dev/$PROJECT_ID/bank-of-anthos/ai-agent:${SHORT_SHA}"

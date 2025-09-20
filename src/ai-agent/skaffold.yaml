@@ -1,0 +1,83 @@
+# Copyright 2024 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+apiVersion: skaffold/v2beta29
+kind: Config
+build:
+  artifacts:
+  - image: ai-agent
+    context: .
+deploy:
+  kubectl:
+    manifests:
+    - k8s/base
+    - k8s/overlays/development
+profiles:
+- name: cloudbuild
+  build:
+    googleCloudBuild:
+      projectId: boa-project
+      diskSizeGb: 30
+      machineType: "E2_HIGHCPU_8"
+- name: development
+  deploy:
+    kubectl:
+      manifests:
+      - k8s/base
+      - k8s/overlays/development
+- name: staging
+  deploy:
+    kubectl:
+      manifests:
+      - k8s/base
+      - k8s/overlays/staging
+- name: production
+  deploy:
+    kubectl:
+      manifests:
+      - k8s/base
+      - k8s/overlays/production
+- name: production-fwi
+  deploy:
+    kubectl:
+      manifests:
+      - k8s/base
+      - k8s/overlays/production-fwi
+- name: prod-no-fwi
+  deploy:
+    kubectl:
+      manifests:
+      - k8s/base
+      - k8s/overlays/production
+- name: prod-fwi
+  deploy:
+    kubectl:
+      manifests:
+      - k8s/base
+      - k8s/overlays/production-fwi
+- name: gcb-build-service-accounts
+  build:
+    googleCloudBuild:
+      projectId: boa-project
+      diskSizeGb: 30
+      machineType: "E2_HIGHCPU_8"
+      serviceAccount: "projects/boa-project/serviceAccounts/cloudbuild-builder-sa@boa-project.iam.gserviceaccount.com"
+- name: gcb-deploy-service-accounts
+  deploy:
+    kubectl:
+      manifests:
+      - k8s-service-accounts
+- name: cloud-run
+  deploy:
+    cloudrun: {}

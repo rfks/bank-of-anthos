@@ -1,0 +1,30 @@
+# Copyright 2024 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+FROM python:3.10-slim
+
+# set working directory
+WORKDIR /app
+
+# install dependencies
+# --no-cache-dir: Disables the cache which is not needed in a container
+# --compile: Compile python source files to bytecode
+COPY requirements.in .
+RUN pip install --no-cache-dir --compile -r requirements.in
+
+# copy source
+COPY . .
+
+# run app
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "ai-agent:app"]

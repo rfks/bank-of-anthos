@@ -83,6 +83,29 @@ def create_app():
         """
         return "Cluster: " + cluster_name + ", Pod: " + pod_name + ", Zone: " + pod_zone, 200
 
+    @app.route('/api/ai-agent', methods=['POST'])
+    def ai_agent_proxy():
+        """
+        Proxies requests to the AI agent microservice.
+        """
+        token = request.cookies.get(app.config['TOKEN_NAME'])
+        if not verify_token(token):
+            return 'Unauthorized', 401
+
+        try:
+            hed = {'Authorization': 'Bearer ' + token,
+                   'content-type': 'application/json'}
+            resp = requests.post(
+                url=app.config["AI_AGENT_URI"],
+                data=request.data,
+                headers=hed,
+                timeout=app.config['BACKEND_TIMEOUT'])
+            resp.raise_for_status()
+            return resp.text, resp.status_code
+        except (RequestException, HTTPError) as err:
+            app.logger.error('Error proxying to ai-agent: %s', str(err))
+            return 'Error communicating with AI agent', 500
+
     @app.route("/")
     def root():
         """
@@ -671,6 +694,8 @@ def create_app():
         os.environ.get('USERSERVICE_API_ADDR'))
     app.config["CONTACTS_URI"] = 'http://{}/contacts'.format(
         os.environ.get('CONTACTS_API_ADDR'))
+    app.config["AI_AGENT_URI"] = 'http://{}/api/ai-agent'.format(
+        os.environ.get('AI_AGENT_API_ADDR'))
     app.config['PUBLIC_KEY'] = open(os.environ.get('PUB_KEY_PATH'), 'r').read()
     app.config['LOCAL_ROUTING'] = os.getenv('LOCAL_ROUTING_NUM')
     # timeout in seconds for calls to the backend

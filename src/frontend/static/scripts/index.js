@@ -98,4 +98,37 @@ document.addEventListener("DOMContentLoaded", function(event) {
       document.querySelector("#deposit-uuid").value = uuidv4();
   }
   RefreshModals();
+
+  // AI Agent submission
+  var aiForm = document.querySelector("#ai-submit");
+  aiForm.addEventListener("click", function(e) {
+    var query = document.querySelector("#ai-query").value;
+    var accountId = document.querySelector(".account-number").textContent;
+    var responseDiv = document.querySelector("#ai-response");
+
+    if (!query) {
+      responseDiv.innerHTML = "Please enter a query.";
+      return;
+    }
+
+    responseDiv.innerHTML = "Asking AI agent...";
+
+    fetch('/api/ai-agent', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        'query': query,
+        'accountId': accountId
+      })
+    })
+    .then(response => response.text())
+    .then(data => {
+      responseDiv.innerHTML = data;
+    })
+    .catch((error) => {
+      responseDiv.innerHTML = "Error: " + error;
+    });
+  });
 });
